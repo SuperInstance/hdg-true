@@ -1,0 +1,24 @@
+[package]
+name = "hdg-true"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.77"
+license = "MIT OR Apache-2.0"
+description = "True heading from lifted magnetic heading and a present variation pair."
+readme = "README.md"
+repository = "https://github.com/SuperInstance/hdg-true"
+homepage = "https://github.com/SuperInstance/hdg-true"
+keywords = ["heading", "nmea", "variation"]
+categories = ["science"]
+
+[lib]
+name = "hdg_true"
+path = "src/lib.rs"
+
+[dependencies]
+
+[dev-dependencies]
+nmea-hdg = { path = "../nmea-hdg", version = "0.1.0" }
+
+[lints.rust]
+unsafe_code = "forbid"
