@@ -18,7 +18,7 @@ path = "src/lib.rs"
 [dependencies]
 
 [dev-dependencies]
-nmea-hdg = { path = "../nmea-hdg", version = "0.1.0" }
+nmea-hdg = "0.1.0"
 
 [lints.rust]
 unsafe_code = "forbid"
