@@ -1,5 +1,7 @@
 # hdg-true
 
+[Source](https://github.com/SuperInstance/hdg-true) · [API docs](https://docs.rs/hdg-true) · [crates.io](https://crates.io/crates/hdg-true)
+
 `hdg-true` returns true heading from lifted magnetic heading and a present variation pair. The result is integer tenths of a degree, wrapped into `0..3600`. East variation adds. West variation subtracts. If variation is absent, true heading is refused. The crate does not invent zero.
 
 This crate does not parse NMEA. The caller lifts first, then passes the integers. `nmea-hdg` on `$HCHDG,123.4,1.2,E,2.3,W*56` emits `heading_mag_e1deg` `1234`, `variation_e1deg` `23`, and `variation_hemi` `W`. This crate consumes those integers. Deviation stays unused. Community parsers such as `nmea` 0.8.0 already parse HDG as floats. This crate consumes lifted integers and refuses a missing variation.
@@ -7,6 +9,10 @@ This crate does not parse NMEA. The caller lifts first, then passes the integers
 This is an independent crate. The library has no dependencies. A test may lift with `nmea-hdg` and then call `true_heading`.
 
 ## Install
+
+```sh
+cargo add hdg-true
+```
 
 The library name is `hdg_true`. The crate is independent.
 
@@ -71,6 +77,12 @@ The tests cover the `1234` / `23` `W` case, missing variation, present zero vari
 3. East adds. West subtracts. Heading `1234` with `23` `W` is `1211`.
 4. Do not add deviation. Do not emit an HDT fact.
 5. Read [docs/guide.md](docs/guide.md) for the sum and wrap, and [docs/agents.md](docs/agents.md) for the call contract.
+
+## Related crates
+
+- [`nmea-hdg`](https://crates.io/crates/nmea-hdg): lifts the heading and variation this crate adds
+- [`nmea-course`](https://crates.io/crates/nmea-course): lifts HDT, a true heading sent by the instrument
+- [`dpt-surface`](https://crates.io/crates/dpt-surface): the same kind of checked sum, for depth
 
 ## License
 

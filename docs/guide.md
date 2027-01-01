@@ -6,7 +6,7 @@ An HDG sentence reports magnetic heading. Optional deviation and variation stay 
 
 `nmea-hdg` lifts HDG. It does not add variation to heading. `nmea-course` lifts HDT as `heading_e1deg` from a different sentence. `hdg-true` is the caller sum. It takes integers. It does not parse NMEA. The caller lifts first.
 
-Local `nmea-hdg` on `$HCHDG,123.4,1.2,E,2.3,W*56` emits `heading_mag_e1deg` `1234`, `deviation_e1deg` `12`, `deviation_hemi` `E`, `variation_e1deg` `23`, and `variation_hemi` `W`. On `$HCHDG,123.4,1.2,E,,*2E` it emits heading and deviation, and no variation pair. This crate consumes the heading and the variation pair. Deviation is unused.
+Published `nmea-hdg` 0.1.0 on `$HCHDG,123.4,1.2,E,2.3,W*56` emits `heading_mag_e1deg` `1234`, `deviation_e1deg` `12`, `deviation_hemi` `E`, `variation_e1deg` `23`, and `variation_hemi` `W`. On `$HCHDG,123.4,1.2,E,,*2E` it emits heading and deviation, and no variation pair. This crate consumes the heading and the variation pair. Deviation is unused.
 
 ## The call
 
@@ -43,7 +43,7 @@ Keep magnetic heading after a missing-variation refusal. The HDG reading is stil
 
 ## Range checks
 
-Heading is checked before the sum. Local `nmea-hdg` stores heading `0` through `3600` tenths, including `360.0` as `3600`. This crate accepts that same closed range. Heading `-1` or `3601` is `HeadingOutOfRange`.
+Heading is checked before the sum. Published `nmea-hdg` 0.1.0 stores heading `0` through `3600` tenths, including `360.0` as `3600`. This crate accepts that same closed range. Heading `-1` or `3601` is `HeadingOutOfRange`.
 
 Variation tenths are a magnitude. A negative tenth is `NegativeVariation`. Hemisphere `E` or `W` supplies the sign. Any other hemisphere letter is `BadHemisphere`.
 
@@ -57,7 +57,7 @@ Heading `3600` with present zero sums to `3600` and wraps to `0`.
 
 ## Worked missing variation
 
-Local lift of `$HCHDG,123.4,1.2,E,,*2E` yields `heading_mag_e1deg = 1234` and no variation pair.
+Published `nmea-hdg` 0.1.0 lift of `$HCHDG,123.4,1.2,E,,*2E` yields `heading_mag_e1deg = 1234` and no variation pair.
 
 ```rust
 use hdg_true::{true_heading, TrueError};
@@ -72,7 +72,7 @@ A later display that needs true heading must wait for a variation pair. Filling 
 
 ## Worked west variation
 
-Local lift of `$HCHDG,123.4,1.2,E,2.3,W*56` yields `heading_mag_e1deg = 1234` and variation `23` `W`. Deviation `12` `E` is present and unused.
+Published `nmea-hdg` 0.1.0 lift of `$HCHDG,123.4,1.2,E,2.3,W*56` yields `heading_mag_e1deg = 1234` and variation `23` `W`. Deviation `12` `E` is present and unused.
 
 ```rust
 use hdg_true::true_heading;
