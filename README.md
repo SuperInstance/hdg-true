@@ -4,7 +4,7 @@
 
 `hdg-true` returns true heading from lifted magnetic heading and a present variation pair. The result is integer tenths of a degree, wrapped into `0..3600`. East variation adds. West variation subtracts. If variation is absent, true heading is refused. The crate does not invent zero.
 
-This crate does not parse NMEA. The caller lifts first, then passes the integers. `nmea-hdg` on `$HCHDG,123.4,1.2,E,2.3,W*56` emits `heading_mag_e1deg` `1234`, `variation_e1deg` `23`, and `variation_hemi` `W`. This crate consumes those integers. Deviation stays unused. Community parsers such as `nmea` 0.8.0 already parse HDG as floats. This crate consumes lifted integers and refuses a missing variation.
+This crate does not parse NMEA. The caller lifts first, then passes the integers. `nmea-hdg` on `$HCHDG,123.4,1.2,E,2.3,W*56` emits `heading_mag_e1deg` `1234`, `variation_e1deg` `23`, and `variation_hemi` `W`. It also emits the deviation, `12` `E`. This crate consumes those integers. The first HDG field is the compass sensor's own reading, so apply a reported deviation with `magnetic_heading` first. Community parsers such as `nmea` 0.8.0 already parse HDG as floats. This crate consumes lifted integers and refuses a missing variation.
 
 This is an independent crate. The library has no dependencies. A test may lift with `nmea-hdg` and then call `true_heading`.
 
@@ -59,14 +59,14 @@ Heading is checked before the sum. Variation tenths stay non-negative. Hemispher
 2. Keep `heading_mag_e1deg` as magnetic heading.
 3. Pass `Some((variation_e1deg, hemi))` only when both variation facts were emitted.
 4. Pass `None` when the variation pair is absent.
-5. Leave deviation unused. This crate does not add deviation.
+5. When both deviation facts were emitted, call `magnetic_heading(heading_mag_e1deg, (deviation_e1deg, hemi))` and pass its result to `true_heading`. For the sentence above that gives `1246`, then `1223`. Skipping it gives `1211`, and nothing warns you.
 6. Use true heading only on `Ok`. The integer is not an HDT fact.
 
 This crate does not call a lifter in the library. True-heading arithmetic stays outside the lifter.
 
 ## Level 4 — what a successful true heading does not prove
 
-`Ok(true_e1deg)` shows that a variation pair was present, that the heading was in range, and that the signed sum wrapped into `0..3600`. The compass is not certified. HDG is not HDT. A missing variation is not zero. A computed true heading is not an HDT sentence and is not `heading_e1deg`.
+`Ok(true_e1deg)` shows that a variation pair was present, that the heading was in range, and that the signed sum wrapped into `0..3600`. The compass is not certified. It does not show that a reported deviation was applied. HDG is not HDT. A missing variation is not zero. A computed true heading is not an HDT sentence and is not `heading_e1deg`.
 
 The tests cover the `1234` / `23` `W` case, missing variation, present zero variation, east adds, and wrap across `0` and `3600`.
 
@@ -75,7 +75,7 @@ The tests cover the `1234` / `23` `W` case, missing variation, present zero vari
 1. Call `true_heading` with the lifted integers. Do not parse NMEA in this crate.
 2. On `MissingVariation`, keep magnetic heading. Do not invent zero.
 3. East adds. West subtracts. Heading `1234` with `23` `W` is `1211`.
-4. Do not add deviation. Do not emit an HDT fact.
+4. Apply a reported deviation with `magnetic_heading` before `true_heading`. Do not invent one when the field was empty. Do not emit an HDT fact.
 5. Read [docs/guide.md](docs/guide.md) for the sum and wrap, and [docs/agents.md](docs/agents.md) for the call contract.
 
 ## Related crates

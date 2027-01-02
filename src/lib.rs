@@ -3,13 +3,26 @@
 //! The caller lifts first. This crate consumes integers. It does not parse
 //! NMEA. East variation adds. West variation subtracts. The result wraps
 //! into `0..3600`. Missing variation is a refusal. Zero is not invented.
-//! Deviation is not an input and is not added.
+//!
+//! The first HDG field is the compass sensor's own reading. When the sentence
+//! also carries a deviation, apply it with [`magnetic_heading`] before calling
+//! [`true_heading`]. `true_heading` cannot tell that you skipped that step.
 //!
 //! ```
 //! use hdg_true::{true_heading, TrueError};
 //!
 //! assert_eq!(true_heading(1234, Some((23, 'W'))), Ok(1211));
 //! assert_eq!(true_heading(1234, None), Err(TrueError::MissingVariation));
+//! ```
+//!
+//! With a deviation of 1.2 degrees east, as in `$HCHDG,123.4,1.2,E,2.3,W*56`:
+//!
+//! ```
+//! use hdg_true::{magnetic_heading, true_heading};
+//!
+//! let magnetic = magnetic_heading(1234, (12, 'E')).unwrap();
+//! assert_eq!(magnetic, 1246);
+//! assert_eq!(true_heading(magnetic, Some((23, 'W'))), Ok(1223));
 //! ```
 
 #![forbid(unsafe_code)]
@@ -48,9 +61,64 @@ impl fmt::Display for TrueError {
 
 impl std::error::Error for TrueError {}
 
+/// Why a deviation was refused.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum DeviationError {
+    /// Sensor heading was outside `0..=3600`.
+    HeadingOutOfRange,
+    /// Deviation tenths were negative. Hemisphere carries the sign.
+    NegativeDeviation,
+    /// Hemisphere was not `E` or `W`.
+    BadHemisphere,
+    /// The signed sum did not fit in `i64`.
+    Overflow,
+}
+
+impl fmt::Display for DeviationError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            DeviationError::HeadingOutOfRange => write!(f, "sensor heading out of range"),
+            DeviationError::NegativeDeviation => write!(f, "negative deviation"),
+            DeviationError::BadHemisphere => write!(f, "deviation hemisphere"),
+            DeviationError::Overflow => write!(f, "magnetic heading overflow"),
+        }
+    }
+}
+
+impl std::error::Error for DeviationError {}
+
+/// Apply a present deviation to a compass sensor's reading.
+///
+/// `sensor_e1deg` is the first HDG field, which `nmea-hdg` emits as
+/// `heading_mag_e1deg`. `deviation` is `deviation_e1deg` and `deviation_hemi`.
+/// Call this only when both were present. An empty deviation field says the
+/// instrument did not report one. It does not say the deviation is zero.
+///
+/// East adds. West subtracts. The result wraps into `0..3600`.
+pub fn magnetic_heading(sensor_e1deg: i64, deviation: (i64, char)) -> Result<i64, DeviationError> {
+    if !(0..=FULL_TURN_E1DEG).contains(&sensor_e1deg) {
+        return Err(DeviationError::HeadingOutOfRange);
+    }
+    let (tenths, hemi) = deviation;
+    if tenths < 0 {
+        return Err(DeviationError::NegativeDeviation);
+    }
+    let signed = match hemi {
+        'E' => tenths,
+        'W' => -tenths,
+        _ => return Err(DeviationError::BadHemisphere),
+    };
+    let sum = sensor_e1deg
+        .checked_add(signed)
+        .ok_or(DeviationError::Overflow)?;
+    Ok(wrap_e1deg(sum))
+}
+
 /// Return true heading in tenths of a degree.
 ///
-/// `heading_mag_e1deg` is lifted magnetic heading. `variation` is `Some`
+/// `heading_mag_e1deg` is magnetic heading, with any reported deviation
+/// already applied by [`magnetic_heading`]. `variation` is `Some`
 /// only when both `variation_e1deg` and `variation_hemi` were present.
 /// Pass `None` when that pair is absent.
 ///
@@ -93,6 +161,36 @@ fn wrap_e1deg(value: i64) -> i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn deviation_is_applied_before_variation() {
+        assert_eq!(magnetic_heading(1234, (12, 'E')), Ok(1246));
+        assert_eq!(magnetic_heading(1234, (12, 'W')), Ok(1222));
+        assert_eq!(true_heading(1246, Some((23, 'W'))), Ok(1223));
+        assert_eq!(magnetic_heading(3595, (12, 'E')), Ok(7));
+        assert_eq!(magnetic_heading(5, (12, 'W')), Ok(3593));
+    }
+
+    #[test]
+    fn bad_deviation_is_refused() {
+        assert_eq!(
+            magnetic_heading(3601, (0, 'E')),
+            Err(DeviationError::HeadingOutOfRange)
+        );
+        assert_eq!(
+            magnetic_heading(1, (-1, 'E')),
+            Err(DeviationError::NegativeDeviation)
+        );
+        assert_eq!(
+            magnetic_heading(1, (1, 'N')),
+            Err(DeviationError::BadHemisphere)
+        );
+        assert_eq!(
+            magnetic_heading(1, (i64::MAX, 'E')),
+            Err(DeviationError::Overflow)
+        );
+        assert!(magnetic_heading(3600, (i64::MAX, 'W')).is_ok());
+    }
 
     #[test]
     fn west_variation_subtracts_1234_minus_23() {

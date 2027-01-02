@@ -2,7 +2,7 @@
 
 ## Why true heading is a separate job
 
-An HDG sentence reports magnetic heading. Optional deviation and variation stay separate facts. True heading from variation is magnetic heading plus east variation, or magnetic heading minus west variation. A lifter that keeps those facts separate leaves the sum to the caller.
+An HDG sentence reports the compass sensor's reading. Optional deviation and variation stay separate facts. Magnetic heading is the reading plus east deviation, or minus west deviation. True heading is magnetic heading plus east variation, or magnetic heading minus west variation. A lifter that keeps those facts separate leaves the sum to the caller.
 
 `nmea-hdg` lifts HDG. It does not add variation to heading. `nmea-course` lifts HDT as `heading_e1deg` from a different sentence. `hdg-true` is the caller sum. It takes integers. It does not parse NMEA. The caller lifts first.
 
@@ -72,7 +72,7 @@ A later display that needs true heading must wait for a variation pair. Filling 
 
 ## Worked west variation
 
-Published `nmea-hdg` 0.1.0 lift of `$HCHDG,123.4,1.2,E,2.3,W*56` yields `heading_mag_e1deg = 1234` and variation `23` `W`. Deviation `12` `E` is present and unused.
+Published `nmea-hdg` 0.1.0 lift of `$HCHDG,123.4,1.2,E,2.3,W*56` yields `heading_mag_e1deg = 1234` and variation `23` `W`. Deviation `12` `E` is present: `magnetic_heading(1234, (12, 'E'))` is `1246`, and true heading from that is `1223`. The example below leaves it out to show the variation step alone.
 
 ```rust
 use hdg_true::true_heading;
@@ -85,7 +85,7 @@ assert_eq!(true_heading(1234, Some((23, 'W'))), Ok(1211));
 1. Lift the sentence.
 2. Read `heading_mag_e1deg`.
 3. Read `variation_e1deg` and `variation_hemi` only if both facts exist.
-4. Call `true_heading`.
+4. If both deviation facts exist, call `magnetic_heading` first. Then call `true_heading`.
 5. On success, keep magnetic heading and true heading as separate integers.
 6. Do not write the result as an HDT fact.
 

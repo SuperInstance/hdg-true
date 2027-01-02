@@ -51,14 +51,14 @@ On any error, return no true heading. Keep `heading_mag_e1deg` as magnetic headi
 - Heading `3600` is accepted, matching `nmea-hdg`. With present zero it wraps to `0`.
 - Heading is refused outside `0..=3600` before the sum.
 - Negative variation tenths are refused.
-- Deviation is not an input. Deviation is not added.
+- `true_heading` does not take a deviation. Apply a reported one first with `magnetic_heading(sensor_e1deg, (tenths, hemi)) -> Result<i64, DeviationError>`. An empty deviation field is not zero.
 - Integers stay integers. Do not round-trip them through floating point before a later equality check.
 - This arithmetic does not belong inside the lifter.
 - The library does not emit facts.
 
 ## Out of scope
 
-NMEA parsing, checksums, serial I/O, calling a lifter from the library, adding deviation, inventing a missing variation, emitting an HDT fact, treating HDG as HDT, unit conversion, query answering, and certifying a compass.
+NMEA parsing, checksums, serial I/O, calling a lifter from the library, inventing a missing deviation, inventing a missing variation, emitting an HDT fact, treating HDG as HDT, unit conversion, query answering, and certifying a compass.
 
 ## does-not-prove
 
