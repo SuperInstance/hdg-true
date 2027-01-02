@@ -6,7 +6,7 @@ An HDG sentence reports the compass sensor's reading. Optional deviation and var
 
 `nmea-hdg` lifts HDG. It does not add variation to heading. `nmea-course` lifts HDT as `heading_e1deg` from a different sentence. `hdg-true` is the caller sum. It takes integers. It does not parse NMEA. The caller lifts first.
 
-Published `nmea-hdg` 0.1.0 on `$HCHDG,123.4,1.2,E,2.3,W*56` emits `heading_mag_e1deg` `1234`, `deviation_e1deg` `12`, `deviation_hemi` `E`, `variation_e1deg` `23`, and `variation_hemi` `W`. On `$HCHDG,123.4,1.2,E,,*2E` it emits heading and deviation, and no variation pair. This crate consumes the heading and the variation pair. Deviation is unused.
+Published `nmea-hdg` 0.1.0 on `$HCHDG,123.4,1.2,E,2.3,W*56` emits `heading_mag_e1deg` `1234`, `deviation_e1deg` `12`, `deviation_hemi` `E`, `variation_e1deg` `23`, and `variation_hemi` `W`. On `$HCHDG,123.4,1.2,E,,*2E` it emits heading and deviation, and no variation pair. This crate consumes all three: pass them to `from_hdg`.
 
 ## The call
 
@@ -85,7 +85,7 @@ assert_eq!(true_heading(1234, Some((23, 'W'))), Ok(1211));
 1. Lift the sentence.
 2. Read `heading_mag_e1deg`.
 3. Read `variation_e1deg` and `variation_hemi` only if both facts exist.
-4. If both deviation facts exist, call `magnetic_heading` first. Then call `true_heading`.
+4. Do the same for `deviation_e1deg` and `deviation_hemi`, and call `from_hdg` with all three.
 5. On success, keep magnetic heading and true heading as separate integers.
 6. Do not write the result as an HDT fact.
 

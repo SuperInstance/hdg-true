@@ -3,6 +3,7 @@
 ## Call
 
 - `true_heading(heading_mag_e1deg: i64, variation: Option<(i64, char)>) -> Result<i64, TrueError>`
+- `from_hdg(sensor_e1deg: i64, deviation: Option<(i64, char)>, variation: Option<(i64, char)>) -> Result<HdgHeading, HdgError>` for an HDG sentence. Prefer it: it applies deviation, then variation, and reports `deviation_applied`.
 - `variation` is `Some((tenths, hemi))` only when both `variation_e1deg` and `variation_hemi` exist
 - `hemi` is `E` or `W`
 - `FULL_TURN_E1DEG` is `3600`
@@ -51,7 +52,7 @@ On any error, return no true heading. Keep `heading_mag_e1deg` as magnetic headi
 - Heading `3600` is accepted, matching `nmea-hdg`. With present zero it wraps to `0`.
 - Heading is refused outside `0..=3600` before the sum.
 - Negative variation tenths are refused.
-- `true_heading` does not take a deviation. Apply a reported one first with `magnetic_heading(sensor_e1deg, (tenths, hemi)) -> Result<i64, DeviationError>`. An empty deviation field is not zero.
+- `true_heading` does not take a deviation. `from_hdg` does. To do it by hand, first call `magnetic_heading(sensor_e1deg, (tenths, hemi)) -> Result<i64, DeviationError>`. An empty deviation field is not zero.
 - Integers stay integers. Do not round-trip them through floating point before a later equality check.
 - This arithmetic does not belong inside the lifter.
 - The library does not emit facts.
